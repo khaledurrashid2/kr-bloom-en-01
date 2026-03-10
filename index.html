@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bloom 📚 English</title>
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    body { font-family: 'Hind Siliguri', sans-serif; }
+    h1, h2, h3, .font-en { font-family: 'Poppins', sans-serif; }
+
+    .hero-img-circle {
+      width: 200px; height: 200px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 60% 40%, #bfdbfe 0%, #93c5fd 60%, #3b82f6 100%);
+      overflow: hidden; position: relative;
+      box-shadow: 0 0 0 10px #dbeafe, 0 0 0 18px #eff6ff;
+    }
+    @media (min-width: 640px) {
+      .hero-img-circle { width: 260px; height: 260px; box-shadow: 0 0 0 14px #dbeafe, 0 0 0 24px #eff6ff; }
+    }
+    @media (min-width: 768px) {
+      .hero-img-circle { width: 320px; height: 320px; box-shadow: 0 0 0 18px #dbeafe, 0 0 0 32px #eff6ff; }
+    }
+
+    .dot { position: absolute; border-radius: 50%; background: #3b82f6; }
+    .lesson-btn.active { background: #4338ca; color: #fff; border-color: #4338ca; }
+    .vocab-card { transition: box-shadow 0.2s; }
+    .vocab-card:hover { box-shadow: 0 8px 32px #6366f122; }
+    .faq-item .faq-answer { display: none; }
+    .faq-item.open .faq-answer { display: block; }
+    .faq-item.open .faq-icon { transform: rotate(45deg); }
+    .faq-icon { transition: transform 0.2s; }
+
+    /* Modal — perfectly centered on all screen sizes */
+    #wordModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0,0,0,0.45);
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      box-sizing: border-box;
+    }
+    #wordModal.show { display: flex; }
+    .modal-inner {
+      background: white;
+      border-radius: 1.2rem;
+      padding: 1.25rem 1.1rem 1.1rem;
+      width: 100%;
+      max-width: 460px;
+      max-height: 88vh;
+      overflow-y: auto;
+      position: relative;
+      box-shadow: 0 8px 40px rgba(80,80,200,0.18);
+    }
+    @media (min-width: 480px) {
+      .modal-inner { padding: 2rem 1.75rem 1.5rem; }
+    }
+
+    .synonym-tag { border: 1.5px solid #d1d5db; border-radius: 8px; padding: 3px 10px; font-size: 0.88rem; color: #374151; }
+    .complete-btn { background: linear-gradient(90deg, #4338ca 0%, #6366f1 100%); color: white; border: none; border-radius: 10px; padding: 13px 0; font-size: 1rem; font-weight: 600; width: 100%; cursor: pointer; margin-top: 1.1rem; }
+    .complete-btn:hover { opacity: 0.93; }
+
+    .dots-wrap { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .skeleton-box { background: #e5e7eb; border-radius: 8px; height: 32px; animation: pulse 1.3s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+  </style>
+</head>
+<body class="bg-white min-h-screen">
+
+<!-- NAVBAR -->
+<nav class="navbar bg-white shadow-sm px-3 sm:px-6 md:px-10 sticky top-0 z-50 min-h-[52px]">
+  <div class="flex-1 min-w-0">
+    <a class="flex items-center gap-1 sm:gap-2 font-bold font-en text-base sm:text-lg md:text-xl" href="#">
+      <span class="text-gray-800">Bloom</span>
+      <span class="text-lg sm:text-2xl">📚</span>
+      <span class="text-gray-700">English</span>
+    </a>
+  </div>
+  <div class="flex-none flex items-center gap-1 sm:gap-2">
+    <a href="#faq" class="btn btn-xs sm:btn-sm btn-outline border-gray-300 text-gray-700 font-en gap-1">
+      <span>❓</span><span class="hidden sm:inline">FAQ</span>
+    </a>
+    <a href="#vocab" class="btn btn-xs sm:btn-sm btn-outline border-gray-300 text-gray-700 font-en gap-1">
+      <span>📘</span><span class="hidden sm:inline">Learn</span>
+    </a>
+    <button class="btn btn-xs sm:btn-sm btn-outline border-gray-300 text-gray-700 font-en gap-1" onclick="handleLogout()">
+      <span>↪</span><span class="hidden sm:inline">Logout</span>
+    </button>
+  </div>
+</nav>
+
+<!-- HERO SECTION -->
+<section class="relative max-w-6xl mx-auto px-4 sm:px-6 md:px-10 pt-8 md:pt-12 pb-10 md:pb-8 flex flex-col md:flex-row items-center gap-6 md:gap-10">
+  <!-- Floating dots — decorative, desktop only -->
+  <div class="dots-wrap hidden md:block">
+    <div class="dot" style="width:14px;height:14px;top:12%;left:52%;opacity:0.25;"></div>
+    <div class="dot" style="width:22px;height:22px;top:25%;left:65%;opacity:0.18;background:#93c5fd;"></div>
+    <div class="dot" style="width:10px;height:10px;top:60%;left:55%;opacity:0.22;"></div>
+    <div class="dot" style="width:18px;height:18px;top:70%;left:72%;opacity:0.15;background:#6366f1;"></div>
+    <div class="dot" style="width:28px;height:28px;top:38%;left:78%;opacity:0.13;"></div>
+  </div>
+
+  <!-- Hero image: top-center on mobile, right side on md+ -->
+  <div class="z-10 flex-shrink-0 order-first md:order-last">
+    <div class="hero-img-circle mx-auto">
+      <div class="w-full h-full flex items-end justify-center bg-gradient-to-b from-blue-200 to-blue-400">
+        <div style="font-size:130px;line-height:1;margin-bottom:-8px;filter:saturate(0.7);" class="sm:text-[170px] md:!text-[200px]">🧑</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Text & form -->
+  <div class="flex-1 z-10 w-full text-center md:text-left">
+    <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold mb-3 md:mb-4 font-en leading-tight">
+      <span class="text-blue-500">English</span> is Easy!!
+    </h1>
+    <p class="text-gray-600 mb-5 md:mb-6 text-sm sm:text-base leading-relaxed max-w-md mx-auto md:mx-0">
+      আজ থেকেই আপনার ভাষা শেখার যাত্রা শুরু করুন। আপনি যদি নতুন হন অথবা আপনার দক্ষতা বাড়াতে চান, আমাদের Interactive Lessons আপনাকে নিয়ে যাবে অনন্য একটি Level এ
+    </p>
+    <div class="flex flex-col gap-3 w-full max-w-xs mx-auto md:mx-0">
+      <input id="userName" type="text" placeholder="Enter Your Name" class="input input-bordered input-sm w-full bg-white"/>
+      <select id="accentSelect" class="select select-bordered select-sm w-full bg-white text-gray-600 font-en">
+        <option value="" disabled selected>🌐 Select Accent</option>
+        <option value="en-GB">🇬🇧 British English</option>
+        <option value="en-US">🇺🇸 American English</option>
+        <option value="en-AU">🇦🇺 Australian English</option>
+        <option value="en-IN">🇮🇳 Indian English</option>
+        <option value="en-CA">🇨🇦 Canadian English</option>
+      </select>
+      <button onclick="handleGetStarted()" class="btn btn-sm bg-indigo-700 hover:bg-indigo-800 text-white border-0 w-full sm:w-fit sm:px-8 font-en">Get Started</button>
+    </div>
+  </div>
+</section>
+
+<!-- VOCABULARY SECTION -->
+<section id="vocab" class="max-w-6xl mx-auto px-4 sm:px-6 md:px-10 py-10 md:py-12">
+  <h2 class="text-2xl sm:text-3xl font-bold text-center mb-5 md:mb-6 font-en">
+    <span class="text-blue-500">Let's</span> Learn Vocabularies
+  </h2>
+  <div id="lessonButtons" class="flex flex-wrap justify-center gap-2 mb-6 md:mb-8">
+    <div class="skeleton-box w-24 rounded-lg"></div>
+    <div class="skeleton-box w-24 rounded-lg"></div>
+    <div class="skeleton-box w-24 rounded-lg"></div>
+    <div class="skeleton-box w-24 rounded-lg"></div>
+  </div>
+  <div id="vocabArea" class="bg-gray-50 border border-gray-200 rounded-2xl min-h-[160px] flex items-center justify-center p-5 sm:p-8">
+    <div class="text-center">
+      <p class="text-xs text-gray-400 mb-1">আপনি এখনো কোনো Lesson Select করেন নি</p>
+      <p class="text-lg sm:text-2xl font-semibold text-gray-700">একটি Lesson Select করুন।</p>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ SECTION -->
+<section id="faq" class="max-w-6xl mx-auto px-4 sm:px-6 md:px-10 py-10 md:py-12">
+  <h2 class="text-2xl sm:text-3xl font-bold text-center mb-6 md:mb-8 font-en">
+    <span class="text-blue-500">Frequently</span> Asked Questions
+  </h2>
+  <div class="flex flex-col gap-3" id="faqList"></div>
+</section>
+
+<!-- FOOTER -->
+<footer class="bg-gray-50 border-t border-gray-200 mt-8 py-8 px-4 sm:px-6 md:px-10">
+  <div class="max-w-6xl mx-auto flex flex-col sm:flex-row justify-between items-start gap-5">
+    <div>
+      <div class="flex items-center gap-2 text-lg sm:text-xl font-bold font-en mb-1">
+        <span>Bloom</span> 📚 <span>English</span>
+      </div>
+      <p class="text-gray-600 text-sm">ইংরেজি শিখুন সহজে</p>
+      <p class="text-gray-400 text-xs mt-1">Providing ED-Tech Applications since 2025</p>
+    </div>
+    <div>
+      <p class="text-gray-500 text-sm font-semibold mb-2 uppercase tracking-widest">Follow Us</p>
+      <div class="flex gap-3">
+        <a href="#" class="text-gray-600 hover:text-blue-600 text-xl">📘</a>
+        <a href="#" class="text-gray-600 hover:text-red-500 text-xl">▶️</a>
+        <a href="#" class="text-gray-600 hover:text-pink-500 text-xl">📷</a>
+        <a href="#" class="text-gray-600 hover:text-gray-900 text-xl">🐙</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- WORD DETAIL MODAL -->
+<div id="wordModal">
+  <div class="modal-inner">
+    <button onclick="closeModal()" class="absolute top-3 right-3 text-gray-400 hover:text-gray-700 text-lg font-bold leading-none w-7 h-7 flex items-center justify-center rounded-full hover:bg-gray-100 transition">✕</button>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<!-- LOADING SPINNER -->
+<div id="loadingOverlay" class="hidden fixed inset-0 z-[200] bg-white/70 flex items-center justify-center">
+  <span class="loading loading-spinner loading-lg text-indigo-600"></span>
+</div>
+
+<script>
+  // ---- STATE ----
+  var selectedAccent = 'en-US';
+  var currentLesson = null;
+  var allLevels = [];
+
+  var faqData = [
+    { q: '1. How can I start learning English on this website?', a: 'You can start by exploring our beginner lessons, interactive exercises, and quizzes. We also offer structured courses to guide you step by step.' },
+    { q: '2. Is this website free to use?', a: 'Yes! The core lessons and vocabulary tools are completely free. Premium features may require a subscription.' },
+    { q: '3. Do I need to create an account?', a: 'You can explore without an account, but creating one lets you track your progress and access personalized lessons.' },
+    { q: '4. How can I build my English vocabulary?', a: 'Use our vocabulary lessons, learn words with meanings and examples, and practice regularly using our flashcard-style cards.' },
+    { q: '5. Do you offer certificates for completed courses?', a: 'Yes! After completing a course, you will receive a certificate of completion that you can share or download.' },
+  ];
+
+  // ---- LEVELS ----
+  var loadLevels = () => {
+    showLoading(true);
+    fetch('https://openapi.programming-hero.com/api/levels/all')
+      .then(res => res.json())
+      .then(data => {
+        if (Array.isArray(data.data)) {
+          allLevels = data.data;
+        } else if (data.data && Array.isArray(data.data.levels)) {
+          allLevels = data.data.levels;
+        } else {
+          allLevels = [];
+        }
+        renderLessonButtons(allLevels);
+        showLoading(false);
+      })
+      .catch(err => {
+        console.error(err);
+        showLoading(false);
+      });
+  };
+
+  var renderLessonButtons = (levels) => {
+    var container = document.getElementById('lessonButtons');
+    container.innerHTML = '';
+    levels.forEach(level => {
+      var btn = document.createElement('button');
+      btn.className = 'lesson-btn btn btn-sm btn-outline border-indigo-700 text-indigo-700 gap-1 font-en';
+      btn.innerHTML = '📘 Lesson -' + level.level_no;
+      btn.dataset.no = level.level_no;
+      btn.onclick = () => selectLesson(level.level_no, btn);
+      container.appendChild(btn);
+    });
+  };
+
+  var selectLesson = (levelNo, btn) => {
+    document.querySelectorAll('.lesson-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentLesson = levelNo;
+    loadVocabByLevel(levelNo);
+  };
+
+  var loadVocabByLevel = (levelNo) => {
+    showLoading(true);
+    var vocabArea = document.getElementById('vocabArea');
+    vocabArea.className = 'bg-gray-50 border border-gray-200 rounded-2xl min-h-[160px] flex items-center justify-center p-5 sm:p-8';
+    vocabArea.innerHTML = '<div class="text-center text-gray-400 py-6">Loading...</div>';
+
+    fetch('https://openapi.programming-hero.com/api/level/' + levelNo)
+      .then(res => res.json())
+      .then(data => {
+        showLoading(false);
+        var words = [];
+        if (Array.isArray(data.data)) {
+          words = data.data;
+        } else if (data.data && Array.isArray(data.data.words)) {
+          words = data.data.words;
+        }
+        if (!words.length) {
+          vocabArea.innerHTML = `
+            <div class="text-center py-8">
+              <div class="text-4xl sm:text-5xl mb-3">⚠️</div>
+              <p class="text-xs text-gray-400 mb-2">এই Lesson এ কোনো Vocabulary যুক্ত করা হয়নি।</p>
+              <p class="text-xl sm:text-2xl font-semibold text-gray-700">নেক্সট Lesson এ যান</p>
+            </div>`;
+          return;
+        }
+        renderVocabCards(words);
+      })
+      .catch(err => {
+        showLoading(false);
+        console.error('Level fetch error:', err);
+        vocabArea.innerHTML = '<div class="text-red-500 text-center py-10 text-sm">Failed to load words. Please try again.</div>';
+      });
+  };
+
+  var renderVocabCards = (words) => {
+    var vocabArea = document.getElementById('vocabArea');
+    vocabArea.className = 'p-3 sm:p-5';
+    var grid = document.createElement('div');
+    grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5';
+
+    words.forEach(word => {
+      var card = document.createElement('div');
+      card.className = 'vocab-card bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 flex flex-col gap-2 shadow-sm';
+      card.innerHTML = `
+        <h3 class="text-lg sm:text-xl font-bold text-gray-800 font-en">${word.word || ''}</h3>
+        <p class="text-xs text-gray-400">Meaning /Pronounciation</p>
+        <p class="text-gray-700 text-sm font-medium">"${word.meaning || ''} / ${word.pronunciation || ''}"</p>
+        <div class="flex justify-between mt-2 sm:mt-3 items-center">
+          <button onclick="openWordDetail('${word._id || word.id}')" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-indigo-100 flex items-center justify-center text-base transition" title="More Info">ℹ️</button>
+          <button onclick="speakCardWord('${escapeQuote(word.word)}', '${escapeQuote(word.meaning || '')}')" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-blue-100 flex items-center justify-center text-base transition" title="Pronounce">🔊</button>
+        </div>`;
+      grid.appendChild(card);
+    });
+    vocabArea.innerHTML = '';
+    vocabArea.appendChild(grid);
+  };
+
+  var escapeQuote = (str) => {
+    if (!str) return '';
+    return str.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+  };
+
+  // ---- SPEECH ----
+  var cachedVoices = [];
+
+  var loadVoices = () => {
+    return new Promise((resolve) => {
+      var voices = window.speechSynthesis.getVoices();
+      if (voices.length > 0) {
+        cachedVoices = voices;
+        resolve(voices);
+        return;
+      }
+      window.speechSynthesis.onvoiceschanged = () => {
+        cachedVoices = window.speechSynthesis.getVoices();
+        resolve(cachedVoices);
+      };
+    });
+  };
+
+  var findBestVoice = (voices, lang) => {
+    var exact = voices.find(v => v.lang === lang);
+    if (exact) return exact;
+    var normalized = lang.replace('-', '_');
+    var underscore = voices.find(v => v.lang.replace('-', '_') === normalized);
+    if (underscore) return underscore;
+    var prefix = lang.split('-')[0];
+    var partial = voices.find(v => v.lang.startsWith(prefix));
+    if (partial) return partial;
+    return null;
+  };
+
+  var speakText = (text) => {
+    if (!window.speechSynthesis) { alert('Speech not supported in your browser.'); return; }
+    window.speechSynthesis.cancel();
+    loadVoices().then((voices) => {
+      var utter = new SpeechSynthesisUtterance(text);
+      utter.lang = selectedAccent;
+      utter.rate = 0.92;
+      var match = findBestVoice(voices, selectedAccent);
+      if (match) { utter.voice = match; utter.lang = match.lang; }
+      window.speechSynthesis.speak(utter);
+    });
+  };
+
+  var speakWord = (word, sentence) => {
+    speakText((word + '. ' + (sentence || '')).trim());
+  };
+
+  // Card 🔊 button: word in selected accent → "meaning" label → meaning in Bangla
+  var speakCardWord = (word, meaning) => {
+    if (!window.speechSynthesis) { alert('Speech not supported in your browser.'); return; }
+    window.speechSynthesis.cancel();
+
+    loadVoices().then((voices) => {
+      var englishLang = selectedAccent || 'en-US';
+      var banglaLang  = 'bn-BD';
+
+      var chain = Promise.resolve();
+
+      if (word) {
+        chain = chain.then(() => speakSegment(word, englishLang, voices));
+      }
+      if (meaning) {
+        chain = chain.then(() => speakSegment('meaning:', englishLang, voices));
+        chain = chain.then(() => speakSegment(meaning, banglaLang, voices));
+      }
+    });
+  };
+
+  if (window.speechSynthesis) { loadVoices(); }
+
+  // ---- WORD DETAIL MODAL ----
+  var openWordDetail = (wordId) => {
+    if (!wordId || wordId === 'undefined') {
+      console.error('openWordDetail: invalid wordId', wordId);
+      return;
+    }
+    showLoading(true);
+    fetch('https://openapi.programming-hero.com/api/word/' + wordId)
+      .then(res => res.json())
+      .then(data => {
+        showLoading(false);
+        console.log('Word detail API response:', JSON.stringify(data).slice(0, 300));
+        var word = Array.isArray(data.data) ? data.data[0] : data.data;
+        if (!word) { console.error('No word found in response', data); return; }
+        renderModal(word);
+        document.getElementById('wordModal').classList.add('show');
+      })
+      .catch(err => {
+        showLoading(false);
+        console.error('Word fetch error:', err);
+      });
+  };
+
+  var speakModalText = (text) => { speakText(text); };
+
+  var renderModal = (word) => {
+    var synonyms = word.synonyms || [];
+    var synonymHtml = synonyms.map(s => `<span class="synonym-tag">${s}</span>`).join('');
+    window._modalWord     = word.word     || '';
+    window._modalMeaning  = word.meaning  || '';
+    window._modalSentence = word.sentence || '';
+    window._modalSynonyms = synonyms.join(', ');
+
+    document.getElementById('modalContent').innerHTML = `
+      <div class="flex items-center gap-2 mb-3 sm:mb-4 pr-6 flex-wrap">
+        <h2 class="text-xl sm:text-2xl font-extrabold font-en leading-snug">
+          ${word.word || ''}
+          <span class="font-normal text-base sm:text-xl text-gray-500">(${word.pronunciation || ''})</span>
+        </h2>
+        <button onclick="speakModalText(window._modalWord)" title="Speak word" class="w-7 h-7 rounded-full bg-gray-100 hover:bg-blue-100 flex items-center justify-center text-sm transition flex-shrink-0">🔊</button>
+      </div>
+      <div class="mb-3">
+        <p class="font-bold text-gray-800 mb-1 text-sm sm:text-base">Meaning</p>
+        <p class="text-gray-700 text-sm sm:text-base">${word.meaning || ''}</p>
+      </div>
+      <div class="mb-4">
+        <div class="flex items-center gap-2 mb-1">
+          <p class="font-bold text-gray-800 text-sm sm:text-base">Example</p>
+          <button onclick="speakModalText(window._modalSentence)" title="Speak example" class="w-7 h-7 rounded-full bg-gray-100 hover:bg-blue-100 flex items-center justify-center text-sm transition flex-shrink-0">🔊</button>
+        </div>
+        <p class="text-gray-600 italic text-sm sm:text-base">${word.sentence || ''}</p>
+      </div>
+      ${synonyms.length ? `
+      <div class="mb-2">
+        <div class="flex items-center gap-2 mb-2">
+          <p class="font-bold text-gray-800 text-sm sm:text-base">সমার্থক শব্দ গুলো</p>
+          <button onclick="speakModalText(window._modalSynonyms)" title="Speak synonyms" class="w-7 h-7 rounded-full bg-gray-100 hover:bg-blue-100 flex items-center justify-center text-sm transition flex-shrink-0">🔊</button>
+        </div>
+        <div class="flex flex-wrap gap-2">${synonymHtml}</div>
+      </div>` : ''}
+      <div class="flex flex-col sm:flex-row gap-2 mt-3">
+        <button class="complete-btn font-en" style="margin-top:0;" onclick="completeLearning('${escapeQuote(word.word)}', '${escapeQuote(word.sentence || '')}')">Complete Learning</button>
+        <button class="complete-btn font-en" style="margin-top:0;background:linear-gradient(90deg,#0ea5e9 0%,#38bdf8 100%);" onclick="playFullModal()">▶️ Play</button>
+      </div>
+    `;
+  };
+
+  // Speak a single utterance with a specific lang/voice, returns a Promise that resolves when done
+  var speakSegment = (text, lang, voices) => {
+    return new Promise((resolve) => {
+      var utter = new SpeechSynthesisUtterance(text);
+      utter.lang = lang;
+      utter.rate = 0.92;
+      var match = findBestVoice(voices, lang);
+      if (match) { utter.voice = match; utter.lang = match.lang; }
+      utter.onend = () => resolve();
+      utter.onerror = () => resolve(); // resolve even on error so chain continues
+      window.speechSynthesis.speak(utter);
+    });
+  };
+
+  var playFullModal = () => {
+    var word     = window._modalWord     || '';
+    var meaning  = window._modalMeaning  || '';
+    var sentence = window._modalSentence || '';
+    var synonyms = window._modalSynonyms || '';
+
+    if (!window.speechSynthesis) { alert('Speech not supported in your browser.'); return; }
+    window.speechSynthesis.cancel();
+
+    loadVoices().then((voices) => {
+      var englishLang = selectedAccent || 'en-US';
+      var banglaLang  = 'bn-BD'; // Bangladeshi Bangla — falls back to 'bn' via findBestVoice
+
+      // Build a sequential chain of segments
+      var chain = Promise.resolve();
+
+      if (word) {
+        chain = chain.then(() => speakSegment(word, englishLang, voices));
+      }
+      if (meaning) {
+        // "meaning:" label in English, then meaning text in Bangla
+        chain = chain.then(() => speakSegment('meaning:', englishLang, voices));
+        chain = chain.then(() => speakSegment(meaning, banglaLang, voices));
+      }
+      if (sentence) {
+        chain = chain.then(() => speakSegment(sentence, englishLang, voices));
+      }
+      if (synonyms) {
+        chain = chain.then(() => speakSegment('synonyms:', englishLang, voices));
+        chain = chain.then(() => speakSegment(synonyms, englishLang, voices));
+      }
+    });
+  };
+
+  var completeLearning = (word, sentence) => {
+    speakWord(word, sentence);
+    closeModal();
+  };
+
+  var closeModal = () => {
+    document.getElementById('wordModal').classList.remove('show');
+  };
+
+  document.getElementById('wordModal').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('wordModal')) closeModal();
+  });
+
+  // ---- FAQ ----
+  var renderFaq = () => {
+    var list = document.getElementById('faqList');
+    list.innerHTML = '';
+    faqData.forEach((item, i) => {
+      var div = document.createElement('div');
+      div.className = 'faq-item border border-gray-200 rounded-xl px-4 sm:px-5 py-3 sm:py-4 cursor-pointer bg-white';
+      div.innerHTML = `
+        <div class="flex justify-between items-start gap-3" onclick="toggleFaq(this)">
+          <span class="font-medium text-gray-700 text-sm sm:text-base leading-snug">${item.q}</span>
+          <span class="faq-icon text-gray-400 font-bold text-xl leading-none flex-shrink-0 mt-0.5">+</span>
+        </div>
+        <div class="faq-answer mt-2 sm:mt-3 text-blue-600 text-sm leading-relaxed">${item.a}</div>`;
+      list.appendChild(div);
+      if (i === 0) div.classList.add('open');
+    });
+  };
+
+  var toggleFaq = (header) => {
+    header.closest('.faq-item').classList.toggle('open');
+  };
+
+  document.getElementById('accentSelect').addEventListener('change', (e) => {
+    selectedAccent = e.target.value;
+  });
+
+  var handleGetStarted = () => {
+    var name = document.getElementById('userName').value.trim();
+    var accent = document.getElementById('accentSelect').value;
+    if (!name) { alert('Please enter your name!'); return; }
+    if (!accent) { alert('Please select an accent!'); return; }
+    selectedAccent = accent;
+    speakText('Welcome ' + name + '! Let\'s start learning English together.');
+    document.getElementById('vocab').scrollIntoView({ behavior: 'smooth' });
+  };
+
+  var handleLogout = () => {
+    if (confirm('Are you sure you want to logout?')) {
+      document.getElementById('userName').value = '';
+      document.getElementById('accentSelect').value = '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  var showLoading = (show) => {
+    var el = document.getElementById('loadingOverlay');
+    if (show) el.classList.remove('hidden');
+    else el.classList.add('hidden');
+  };
+
+  loadLevels();
+  renderFaq();
+</script>
+</body>
+</html>
